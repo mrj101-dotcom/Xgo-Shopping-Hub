@@ -74,3 +74,10 @@ Directory / comparison demo only. Xgo is not affiliated with, endorsed by, or co
 jsdom tests (see test script): page loads with 50 rows, Top 10 renders, search, category filter, sort, detail panel, favourites add/remove/persist, compare up to 3 with a 4th blocked, official-site links present. Re-tested after v1.2 (13 Dec 2026): 25/25 jsdom checks pass, 0 JS errors; `node --check` PASS on the extracted inline script. Re-tested after v1.3 Peak Performance upgrade (13 Dec 2026): 16/16 pass, 0 errors — including debounced search (amazon → 1 row, no-match empty state), Fashion filter 7 apps, name sort (Adidas first), delegated row/star/compare clicks, compare cap at 3, local view (10 rows, coolum → 2) and demo-log cap 30 / clear. Re-tested after v100.0 (13 Dec 2026): **50/50 jsdom checks pass, 0 JS errors** — covering the v2.0 accessibility work (skip link, keyboard tiles, Escape close, aria-pressed, aria-live), v5.0 search (highlight, clear, recent searches), v10.0 favourites/compare (count badge, export, detail compare, per-box remove, copy link), v25.0 local type filter + sort, v50.0 phone table wrappers + version strings everywhere, and the v100.0 consolidation.
 
 Suggested price if listed on Gumroad: US$19. Suggested GitHub repo (private, after approval): `Xgo-Shopping-Hub`.
+
+---
+© 2026 Joel Garland / Xgo — All rights reserved. Do not copy, redistribute or use commercially without permission.
+
+## Contribute
+
+Want to help add to this project? See [CONTRIBUTING.md](CONTRIBUTING.md). Contributions are welcome via pull request and are licensed to Joel Garland / Xgo — see CONTRIBUTING.md for details.
