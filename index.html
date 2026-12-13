@@ -4,7 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
-<title>Xgo Shopping Hub — Top 50 Shopping Apps Directory + Local Sunshine Coast Fresh</title>
+<meta name="description" content="Xgo Shopping Hub — a directory of the top 50 shopping apps (text names only) plus local Sunshine Coast fresh produce, farm shops and farmers markets. Directory only: no prices, stock or checkout.">
+<meta name="theme-color" content="#0f2a4a">
+<title>Xgo Shopping Hub v100.0 — Top 50 Shopping Apps Directory + Local Sunshine Coast Fresh</title>
 <style>
   *{box-sizing:border-box}
   body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;margin:0;background:#f2f5f7;color:#1c2b33}
@@ -87,15 +89,36 @@
   .empty{color:#5a6b73}
   footer{max-width:960px;margin:0 auto;padding:0 16px 24px;color:#5a6b73;font-size:13px}
   label{font-size:13px;color:#5a6b73}
+  /* --- v2.0–v100.0: accessibility, phone tables, search highlight, print --- */
+  .skip-link{position:absolute;left:-999px;top:0;background:#0f2a4a;color:#fff;padding:10px 14px;border-radius:0 0 12px 0;z-index:10}
+  .skip-link:focus{left:0}
+  .table-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+  .table-wrap table{min-width:560px}
+  mark{background:#ffe08a;color:#1c2b33;border-radius:3px;padding:0 1px}
+  .recent-label{font-size:13px;color:#5a6b73;margin:10px 0 0}
+  .recent{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+  .recent button{padding:6px 11px}
+  .ver-badge{display:inline-block;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.4);color:#fff;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:700;margin-left:8px;vertical-align:2px}
+  .fav-tools{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+  .count-badge{background:#0b6e4f;color:#fff;border-radius:999px;padding:2px 8px;font-size:12px;font-weight:700;margin-left:4px}
+  .detail-actions{display:flex;gap:8px;flex-wrap:wrap}
+  .compare-box .remove-compare{background:none;border:0;color:#5a6b73;font-size:13px;padding:4px 0;cursor:pointer;text-decoration:underline;min-height:32px}
+  @media (prefers-reduced-motion:reduce){*{scroll-behavior:auto !important;transition:none !important}}
+  @media (prefers-color-scheme:dark){ mark{background:#8a6d1f;color:#fff} .recent-label{color:#a9bac6} .compare-box .remove-compare{color:#a9bac6} }
+  @media print{
+    header{background:#fff;color:#000} .controls,.chips,.fav-tools,.recent,.recent-label,.demo-log-card,.detail button,#compareBtn,#showFavsBtn,#clearSearchBtn{display:none !important}
+    .card,.detail{box-shadow:none} body{background:#fff;color:#000}
+  }
 </style>
 </head>
 <body>
+<a class="skip-link" href="#main">Skip to directory</a>
 <header>
-  <h1><span class="app-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 7h12l-1.2 12.2a1.5 1.5 0 0 1-1.5 1.3H8.7a1.5 1.5 0 0 1-1.5-1.3z"/><path d="M9 10V6a3 3 0 0 1 6 0v4"/></svg></span>Xgo Shopping Hub</h1>
+  <h1><span class="app-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 7h12l-1.2 12.2a1.5 1.5 0 0 1-1.5 1.3H8.7a1.5 1.5 0 0 1-1.5-1.3z"/><path d="M9 10V6a3 3 0 0 1 6 0v4"/></svg></span>Xgo Shopping Hub<span class="ver-badge">v100.0</span></h1>
   <p>All the top shopping apps in one place — search, compare and save your favourites. Plus local Sunshine Coast fresh produce, farm shops and farmers markets. A directory only: tap an entry to learn more, then visit its official site.</p>
   <span class="badge">DIRECTORY DEMO ONLY — Xgo is not affiliated with any listed app</span>
 </header>
-<main>
+<main id="main">
   <div class="card">
     <h2 style="margin-top:0">Browse</h2>
     <div class="controls">
@@ -108,11 +131,20 @@
   <div class="card" id="localCard" hidden>
     <h2 style="margin-top:0">Local — Sunshine Coast Fresh</h2>
     <p class="note">Fresh produce, farm shops and farmers markets on the Sunshine Coast. Tap a row for details and its official site, where one is listed.</p>
-    <p class="note" id="localCount"></p>
+    <p class="note" id="localCount" aria-live="polite"></p>
+    <div class="controls">
+      <select id="localSort" aria-label="Sort local businesses">
+        <option value="default">Sort: as listed</option>
+        <option value="name">Sort: by name A–Z</option>
+      </select>
+    </div>
+    <div class="chips" id="localCats" role="group" aria-label="Filter local by type"></div>
+    <div class="table-wrap">
     <table>
       <thead><tr><th>Business / market</th><th>Type</th><th>Where</th><th>Hours / when</th><th>Details</th></tr></thead>
       <tbody id="localRows"></tbody>
     </table>
+    </div>
     <p class="empty" id="localEmptyMsg" hidden>No local businesses match that search — try clearing the search.</p>
     <p class="note"><b>Check hours and availability with each business before you go — details can change.</b></p>
   </div>
@@ -133,9 +165,18 @@
       </select>
       <button id="showFavsBtn" type="button">Show favourites only</button>
       <button id="compareBtn" type="button" class="secondary">Compare selected</button>
+      <button id="clearSearchBtn" type="button" class="secondary">Clear search</button>
+    </div>
+    <div id="recentWrap" hidden>
+      <p class="recent-label">Recent searches</p>
+      <div class="recent" id="recentList"></div>
     </div>
     <div class="chips" id="cats" role="group" aria-label="Filter by category"></div>
-    <p class="note" id="count"></p>
+    <div class="fav-tools">
+      <button id="exportFavsBtn" type="button" class="secondary">Export favourites (JSON)</button>
+      <button id="clearFavsBtn" type="button" class="secondary">Clear favourites</button>
+    </div>
+    <p class="note" id="count" aria-live="polite"></p>
   </div>
 
   <div class="detail" id="detail" hidden>
@@ -143,8 +184,12 @@
     <p id="detailMeta"></p>
     <p id="detailGood"></p>
     <p><a id="detailLink" href="#" target="_blank" rel="noopener">Visit official site ↗</a> <span class="note">(opens the app's own website — no shopping or checkout inside Xgo)</span></p>
+    <div class="detail-actions">
     <button id="detailFavBtn" type="button"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 2.5l2.9 6.1 6.6.8-4.9 4.5 1.3 6.6L12 17.4l-5.9 3.1 1.3-6.6L2.5 9.4l6.6-.8z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg> Add to favourites</button>
+    <button id="detailCompareBtn" type="button" class="secondary">Add to compare</button>
+    <button id="detailCopyBtn" type="button" class="secondary">Copy official link</button>
     <button id="detailCloseBtn" type="button" class="secondary">Close</button>
+    </div>
   </div>
 
   <div class="card" id="compareCard" hidden>
@@ -155,10 +200,12 @@
 
   <div class="card" id="nationalCard">
     <h2 style="margin-top:0">All 50 shopping apps</h2>
+    <div class="table-wrap">
     <table>
       <thead><tr><th>Rank</th><th>App</th><th>Category</th><th>Good for</th><th>Compare</th><th>Favourite</th></tr></thead>
       <tbody id="rows"></tbody>
     </table>
+    </div>
     <p class="empty" id="emptyMsg" hidden>No apps match that search or filter — try clearing the search or choosing “All categories”.</p>
     <p class="note">Names only — no brand logos are copied or shown. Categories are Xgo's plain-English groupings to help you browse, not the companies' own claims.</p>
   </div>
@@ -169,7 +216,7 @@
     <p class="empty" id="demoLogEmpty">No demo activity yet — try searching, opening an item, or adding something.</p>
   </section>
 </main>
-<footer>Xgo Shopping Hub v1.3 — a directory / comparison demo only. Xgo is not affiliated with, endorsed by, or connected to any app or local business listed. No prices, stock, shopping or checkout are shown or handled in this app. Visit each app's or business's official site for current prices, availability and terms. Check hours and availability with each local business before you go — details can change. Privacy: favourites and compare choices are saved in this browser only (localStorage); nothing is sent anywhere, no account needed.</footer>
+<footer>Xgo Shopping Hub v100.0 — directory snapshot 13 Dec 2026. A directory / comparison demo only. Xgo is not affiliated with, endorsed by, or connected to any app or local business listed. No prices, stock, shopping or checkout are shown or handled in this app. Visit each app's or business's official site for current prices, availability and terms. Check hours and availability with each local business before you go — details can change. Privacy: favourites and compare choices are saved in this browser only (localStorage); nothing is sent anywhere, no account needed.</footer>
 
 <script>
 (function(){
@@ -273,14 +320,14 @@
   var favs = {}, compare = [];
   try { favs = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch(e){ favs = {}; }
   try { compare = JSON.parse(localStorage.getItem(COMPARE_KEY) || '[]'); } catch(e){ compare = []; }
-  var state = { q:'', cat:'All categories', sort:'rank', favsOnly:false, view:'national' };
+  var state = { q:'', cat:'All categories', sort:'rank', favsOnly:false, view:'national', localCat:'All types', localSort:'default' };
   var $ = function(id){ return document.getElementById(id); };
-  /* Perf v1.3: cache every element lookup once (the old $() re-queried the
+  /* Perf (v1.3, kept in v100.0): cache every element lookup once (the old $() re-queried the
      DOM on every render, search keystroke and favourite toggle). */
   var els = {};
-  ['q','sort','showFavsBtn','compareBtn','cats','count','emptyMsg','rows','top10','top10Card',
-   'nationalCard','localCard','localRows','localCount','localEmptyMsg','detail','detailName',
-   'detailMeta','detailGood','detailLink','detailFavBtn','detailCloseBtn','compareCard',
+  ['q','sort','showFavsBtn','compareBtn','clearSearchBtn','recentWrap','recentList','exportFavsBtn','clearFavsBtn','cats','count','emptyMsg','rows','top10','top10Card',
+   'nationalCard','localCard','localRows','localCount','localEmptyMsg','localCats','localSort','detail','detailName',
+   'detailMeta','detailGood','detailLink','detailFavBtn','detailCompareBtn','detailCopyBtn','detailCloseBtn','compareCard',
    'compareGrid','viewNationalBtn','viewLocalBtn','demoLog','demoLogEmpty','clearLogBtn'].forEach(function(id){ els[id]=document.getElementById(id); });
   var $c = function(id){ return els[id] || document.getElementById(id); };
   /* Precompute lowercase search text once per app (was 3× toLowerCase per
@@ -317,7 +364,7 @@
     var wrap = $c('top10');
     var html = '';
     APPS.filter(function(a){ return a.rank <= 10; }).forEach(function(a){
-      html += '<div class="top10-item" data-name="' + a.name.replace(/"/g, '&quot;') + '"><span class="rank">#' + a.rank + '</span><b>' + a.name.replace(/&/g,'&amp;').replace(/</g,'&lt;') + '</b><span class="cat">' + a.cat + '</span></div>';
+      html += '<div class="top10-item" tabindex="0" role="button" aria-label="View details for ' + escHtml(a.name) + '" data-name="' + a.name.replace(/"/g, '&quot;') + '"><span class="rank">#' + a.rank + '</span><b>' + a.name.replace(/&/g,'&amp;').replace(/</g,'&lt;') + '</b><span class="cat">' + a.cat + '</span></div>';
     });
     wrap.innerHTML = html;
   }
@@ -325,6 +372,15 @@
   $c('top10').addEventListener('click', function(e){
     var tile = e.target.closest ? e.target.closest('.top10-item') : null;
     if (!tile) return;
+    var a = APPS.find(function(x){ return x.name === tile.getAttribute('data-name'); });
+    if (a) showDetail(a);
+  });
+  /* v2.0: Top 10 tiles are keyboard-operable (Enter / Space). */
+  $c('top10').addEventListener('keydown', function(e){
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    var tile = e.target.closest ? e.target.closest('.top10-item') : null;
+    if (!tile) return;
+    e.preventDefault();
     var a = APPS.find(function(x){ return x.name === tile.getAttribute('data-name'); });
     if (a) showDetail(a);
   });
@@ -351,6 +407,91 @@
     state.cat = chip.getAttribute('data-cat'); render();
   });
   function escHtml(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+  /* --- v2.0: accessibility helpers --- */
+  var reduceMotion = false;
+  try { reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch(e){}
+  function scrollToEl(el){ if(!el) return; if (el.scrollIntoView) { el.scrollIntoView({behavior: reduceMotion ? 'auto' : 'smooth', block:'start'}); } }
+  var detailApp = null, lastOpener = null;
+  function rememberOpener(){ try { lastOpener = document.activeElement; } catch(e){ lastOpener = null; } }
+  function closeDetail(){ $c('detail').hidden = true; detailApp = null; if (lastOpener && lastOpener.focus) { try { lastOpener.focus(); } catch(e){} } }
+  document.addEventListener('keydown', function(e){ if (e.key === 'Escape' && !$c('detail').hidden) { closeDetail(); logDemo('Closed detail panel (simulated).'); } });
+  function escRegExp(s){ return String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
+  function highlight(text, q){
+    if (!q) return escHtml(text);
+    var safe = escHtml(text);
+    try { return safe.replace(new RegExp('(' + escRegExp(q) + ')', 'ig'), '<mark>$1</mark>'); }
+    catch(e){ return safe; }
+  }
+  /* --- v5.0: recent searches (saved in this browser only) --- */
+  var RECENT_KEY = 'xgo_shopping_hub_recent_v1';
+  var recentSearches = [];
+  try { recentSearches = JSON.parse(localStorage.getItem(RECENT_KEY) || '[]'); } catch(e){ recentSearches = []; }
+  function saveRecent(q){
+    if (!q) return;
+    recentSearches = [q].concat(recentSearches.filter(function(x){ return x.toLowerCase() !== q.toLowerCase(); })).slice(0,5);
+    try { localStorage.setItem(RECENT_KEY, JSON.stringify(recentSearches)); } catch(e){}
+    renderRecent();
+  }
+  function renderRecent(){
+    var wrap = $c('recentWrap'), list = $c('recentList');
+    if (!wrap || !list) return;
+    wrap.hidden = recentSearches.length === 0;
+    var html = '';
+    recentSearches.forEach(function(r){ html += '<button type="button" data-recent="' + escHtml(r) + '">' + escHtml(r) + '</button>'; });
+    list.innerHTML = html;
+  }
+  /* --- v10.0: local type filter --- */
+  var LOCAL_TYPES = ['All types'];
+  LOCAL.forEach(function(l){ if (LOCAL_TYPES.indexOf(l.type) === -1) LOCAL_TYPES.push(l.type); });
+  var localCatsBuilt = false;
+  function renderLocalCats(){
+    var wrap = $c('localCats'); if (!wrap) return;
+    if (!localCatsBuilt) {
+      localCatsBuilt = true;
+      var html = '';
+      LOCAL_TYPES.forEach(function(t){ html += '<button type="button" class="chip' + (state.localCat === t ? ' active' : '') + '" data-localcat="' + escHtml(t) + '">' + escHtml(t) + '</button>'; });
+      wrap.innerHTML = html;
+    } else {
+      wrap.querySelectorAll('.chip').forEach(function(ch){ ch.classList.toggle('active', ch.getAttribute('data-localcat') === state.localCat); });
+    }
+  }
+  /* --- v10.0: favourites export / clear --- */
+  function favNames(){ return APPS.filter(function(a){ return isFav(a.name); }).map(function(a){ return a.name; }); }
+  function exportFavs(){
+    var names = favNames();
+    try {
+      var blob = new Blob([JSON.stringify({app:'Xgo Shopping Hub', version:'100.0', exported:new Date().toISOString(), favourites:names}, null, 2)], {type:'application/json'});
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a'); a.href = url; a.download = 'xgo-shopping-hub-favourites.json'; document.body.appendChild(a); a.click();
+      setTimeout(function(){ document.body.removeChild(a); try { URL.revokeObjectURL(url); } catch(e){} }, 100);
+    } catch(e){ /* download unavailable in this browser — favourites stay saved locally */ }
+    logDemo('Exported ' + names.length + ' favourite(s) as JSON (simulated).');
+  }
+  function clearFavs(){
+    if (!favNames().length) { alert('No favourites to clear yet — tap a star to add one.'); return; }
+    if (!window.confirm('Remove all favourites? This only clears this browser.')) return;
+    favs = {}; saveFavs(); render();
+    logDemo('Cleared all favourites (simulated).');
+  }
+  /* --- v10.0: detail-panel compare + copy link --- */
+  function detailCompare(){
+    if (!detailApp || detailApp.local) return;
+    toggleCompare(detailApp.name, compare.indexOf(detailApp.name) === -1);
+    if (detailApp) showDetail(detailApp);
+  }
+  function fallbackCopy(text){
+    var ta = document.createElement('textarea'); ta.value = text; ta.style.position='fixed'; ta.style.opacity='0';
+    document.body.appendChild(ta); ta.select();
+    try { document.execCommand('copy'); } catch(e){}
+    document.body.removeChild(ta);
+  }
+  function copyDetailLink(){
+    if (!detailApp) return;
+    var text = detailApp.site || (detailApp.name + (detailApp.where ? ' — ' + detailApp.where : ''));
+    function done(){ logDemo('Copied official link for ' + detailApp.name + ' (simulated).'); }
+    if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(text).then(done, function(){ fallbackCopy(text); done(); }); }
+    else { fallbackCopy(text); done(); }
+  }
   function renderRows(){
     var list = filtered();
     var body = $c('rows');
@@ -362,10 +503,10 @@
     var html = '';
     list.forEach(function(a){
       var fav = isFav(a.name);
-      html += '<tr data-name="' + escHtml(a.name) + '"><td>#' + a.rank + '</td><td><b>' + escHtml(a.name) + '</b></td>'
-        + '<td><span class="pill">' + escHtml(a.cat) + '</span></td><td>' + escHtml(a.good) + '</td>'
+      html += '<tr data-name="' + escHtml(a.name) + '"><td>#' + a.rank + '</td><td><b>' + highlight(a.name, state.q) + '</b></td>'
+        + '<td><span class="pill">' + escHtml(a.cat) + '</span></td><td>' + highlight(a.good, state.q) + '</td>'
         + '<td><input type="checkbox" data-compare="' + escHtml(a.name) + '" aria-label="Compare ' + escHtml(a.name) + '"' + (compare.indexOf(a.name) !== -1 ? ' checked' : '') + '></td>'
-        + '<td><button type="button" class="star' + (fav ? ' fav' : '') + '" data-star="' + escHtml(a.name) + '" aria-label="Favourite ' + escHtml(a.name) + '">' + (fav ? STAR_FILLED : STAR_OUTLINE) + '</button></td></tr>';
+        + '<td><button type="button" class="star' + (fav ? ' fav' : '') + '" data-star="' + escHtml(a.name) + '" aria-pressed="' + fav + '" aria-label="Favourite ' + escHtml(a.name) + '">' + (fav ? STAR_FILLED : STAR_OUTLINE) + '</button></td></tr>';
     });
     body.innerHTML = html;
   }
@@ -400,7 +541,7 @@
       var a = APPS.find(function(x){ return x.name === name; });
       if (!a) return;
       var div = document.createElement('div'); div.className = 'compare-box';
-      div.innerHTML = '<h3 style="margin-top:0">#' + a.rank + ' <span></span></h3><p><b>Category:</b> <span class="cat"></span></p><p><b>Good for:</b> <span class="good"></span></p><p><a target="_blank" rel="noopener">Official site ↗</a></p>';
+      div.innerHTML = '<h3 style="margin-top:0">#' + a.rank + ' <span></span></h3><p><b>Category:</b> <span class="cat"></span></p><p><b>Good for:</b> <span class="good"></span></p><p><a target="_blank" rel="noopener">Official site ↗</a></p><button type="button" class="remove-compare" data-remove-compare="' + escHtml(a.name) + '">Remove from compare</button>';
       div.querySelector('h3 span').textContent = a.name;
       div.querySelector('.cat').textContent = a.cat;
       div.querySelector('.good').textContent = a.good;
@@ -408,10 +549,21 @@
       grid.appendChild(div);
     });
   }
+  /* v10.0: remove one app from the compare card without unticking the row. */
+  $c('compareGrid').addEventListener('click', function(e){
+    var btn = e.target.closest ? e.target.closest('[data-remove-compare]') : null;
+    if (!btn) return;
+    toggleCompare(btn.getAttribute('data-remove-compare'), false);
+  });
   function filteredLocal(){
     var q = state.q.toLowerCase();
-    if (!q) return LOCAL.slice();
-    return LOCAL.filter(function(l){ return l._search.indexOf(q) !== -1; });
+    var list = LOCAL.filter(function(l){
+      if (state.localCat !== 'All types' && l.type !== state.localCat) return false;
+      if (q && l._search.indexOf(q) === -1) return false;
+      return true;
+    });
+    if (state.localSort === 'name') { list = list.slice().sort(function(a,b){ return a.name.localeCompare(b.name); }); }
+    return list;
   }
   function renderLocal(){
     var list = filteredLocal();
@@ -433,6 +585,7 @@
   });
   function showLocalDetail(l){
     logDemo('Opened local detail for ' + l.name + ' (simulated).');
+    detailApp = {name:l.name, site:l.site || '', where:l.where, local:true}; rememberOpener();
     $c('detail').hidden = false;
     $c('detailName').textContent = l.name;
     $c('detailMeta').textContent = l.type + ' · ' + l.where + (l.hours ? ' · ' + l.hours : '');
@@ -441,8 +594,10 @@
     if (l.site) { link.hidden = false; link.href = l.site; link.textContent = 'Visit ' + l.name + ' official site ↗'; }
     else { link.hidden = true; link.removeAttribute('href'); }
     $c('detailFavBtn').hidden = true;
-    var el = $c('detail');
-    if (el.scrollIntoView) { el.scrollIntoView({behavior:'smooth', block:'start'}); }
+    $c('detailCompareBtn').hidden = true;
+    $c('detailCopyBtn').hidden = false;
+    $c('detailCopyBtn').onclick = copyDetailLink;
+    scrollToEl($c('detail'));
   }
   function setView(view){
     state.view = view;
@@ -461,13 +616,16 @@
     $c('q').placeholder = view === 'local'
       ? 'Search local fresh produce, e.g. Coolum, Noosa, eggs, market…'
       : 'Search by name, e.g. Amazon, Zara, Sephora…';
-    if (view === 'local') { renderLocal(); } else { renderRows(); }
+    if (view === 'local') { renderLocalCats(); renderLocal(); } else { renderRows(); }
   }
   function showDetail(a){
     logDemo('Opened detail for #' + a.rank + ' ' + a.name + ' (simulated).');
+    detailApp = a; rememberOpener();
     $c('detail').hidden = false;
     $c('detailFavBtn').hidden = false;
     $c('detailLink').hidden = false;
+    $c('detailCompareBtn').hidden = false;
+    $c('detailCopyBtn').hidden = false;
     $c('detailName').textContent = '#' + a.rank + ' — ' + a.name;
     $c('detailMeta').textContent = 'Category: ' + a.cat + ' · Rank #' + a.rank + ' of 50';
     $c('detailGood').textContent = 'Good for: ' + a.good;
@@ -475,19 +633,42 @@
     var favBtn = $c('detailFavBtn');
     favBtn.innerHTML = isFav(a.name) ? STAR_FILLED + ' In favourites \u2014 tap to remove' : STAR_OUTLINE + ' Add to favourites';
     favBtn.onclick = function(){ toggleFav(a.name); };
-    var el = $c('detail');
-    if (el.scrollIntoView) { el.scrollIntoView({behavior:'smooth', block:'start'}); }
+    var cmpBtn = $c('detailCompareBtn');
+    cmpBtn.textContent = compare.indexOf(a.name) !== -1 ? 'In compare \u2014 tap to remove' : 'Add to compare';
+    cmpBtn.onclick = detailCompare;
+    $c('detailCopyBtn').onclick = copyDetailLink;
+    scrollToEl($c('detail'));
   }
-  function render(){ renderTop10(); renderCats(); if (state.view === 'local') { renderLocal(); } else { renderRows(); } renderCompare(); $c('showFavsBtn').textContent = state.favsOnly ? 'Showing favourites — tap to show all' : 'Show favourites only'; }
+  function render(){ renderTop10(); renderCats(); renderRecent(); if (state.view === 'local') { renderLocalCats(); renderLocal(); } else { renderRows(); } renderCompare(); var n = favNames().length; $c('showFavsBtn').innerHTML = (state.favsOnly ? 'Showing favourites — tap to show all' : 'Show favourites only') + (n ? ' <span class="count-badge">' + n + '</span>' : ''); }
   var searchTimer = null;
   $c('q').addEventListener('input', function(){
     if (searchTimer) clearTimeout(searchTimer);
     searchTimer = setTimeout(function(){
       state.q = $c('q').value.trim();
-      if (state.q) { logDemo('Searched for \u201c' + state.q + '\u201d (simulated).'); }
+      if (state.q) { logDemo('Searched for \u201c' + state.q + '\u201d (simulated).'); saveRecent(state.q); }
       if (state.view === 'local') { renderLocal(); } else { renderRows(); }
     }, 150);
   });
+  $c('clearSearchBtn').addEventListener('click', function(){
+    $c('q').value = ''; state.q = '';
+    if (state.view === 'local') { renderLocal(); } else { renderRows(); }
+    $c('q').focus(); logDemo('Cleared search (simulated).');
+  });
+  $c('recentList').addEventListener('click', function(e){
+    var b = e.target.closest ? e.target.closest('[data-recent]') : null;
+    if (!b) return;
+    $c('q').value = b.getAttribute('data-recent'); state.q = $c('q').value.trim();
+    if (state.view === 'local') { renderLocal(); } else { renderRows(); }
+    logDemo('Re-ran recent search \u201c' + state.q + '\u201d (simulated).');
+  });
+  $c('exportFavsBtn').addEventListener('click', exportFavs);
+  $c('clearFavsBtn').addEventListener('click', clearFavs);
+  $c('localCats').addEventListener('click', function(e){
+    var chip = e.target.closest ? e.target.closest('[data-localcat]') : null;
+    if (!chip) return;
+    state.localCat = chip.getAttribute('data-localcat'); renderLocalCats(); renderLocal();
+  });
+  $c('localSort').addEventListener('change', function(){ state.localSort = $c('localSort').value; renderLocal(); });
   $c('viewNationalBtn').addEventListener('click', function(){ setView('national'); });
   $c('viewLocalBtn').addEventListener('click', function(){ setView('local'); });
   $c('sort').addEventListener('change', function(){ state.sort = $c('sort').value; render(); });
@@ -496,14 +677,15 @@
     if (!compare.length) { alert('Tick up to 3 apps in the list first, then press Compare.'); return; }
     logDemo('Compared ' + compare.length + ' app(s) side by side (simulated).');
     renderCompare();
-    var el = $c('compareCard');
-    if (el.scrollIntoView) { el.scrollIntoView({behavior:'smooth', block:'start'}); }
+    scrollToEl($c('compareCard'));
   });
-  $c('detailCloseBtn').addEventListener('click', function(){ $c('detail').hidden = true; });
+  $c('detailCloseBtn').addEventListener('click', function(){ closeDetail(); });
   render();
   logDemo('Demo log started \u2014 simulated entries only.');
   window.__apps = APPS;
   window.__local = LOCAL;
+  window.__favNames = favNames;
+  window.__recentSearches = function(){ return recentSearches.slice(); };
   window.__setView = setView;
   window.__showLocalDetail = showLocalDetail;
   window.__showDetail = showDetail;
