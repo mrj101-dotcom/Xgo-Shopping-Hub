@@ -16,7 +16,7 @@
   header{padding:16px 16px 14px}
   header h1{font-size:24px;line-height:1.2;letter-spacing:-.01em}
   .app-icon svg{width:28px;height:28px;vertical-align:-6px;margin-right:8px}
-  .card,.detail,.stat{border-radius:18px;box-shadow:0 8px 24px rgba(16,24,40,.07);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+  .card,.detail,.stat{content-visibility:auto;contain-intrinsic-size:auto 260px;border-radius:18px;box-shadow:0 8px 24px rgba(16,24,40,.07);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
   .top10-item,.recipe,.market,.compare-box{border-radius:14px;box-shadow:0 4px 14px rgba(16,24,40,.05)}
   button{min-height:44px;border-radius:12px}
   .chip{min-height:44px;display:inline-flex;align-items:center;border-radius:999px}
@@ -169,7 +169,7 @@
     <p class="empty" id="demoLogEmpty">No demo activity yet — try searching, opening an item, or adding something.</p>
   </section>
 </main>
-<footer>Xgo Shopping Hub v1.2 — a directory / comparison demo only. Xgo is not affiliated with, endorsed by, or connected to any app or local business listed. No prices, stock, shopping or checkout are shown or handled in this app. Visit each app's or business's official site for current prices, availability and terms. Check hours and availability with each local business before you go — details can change. Privacy: favourites and compare choices are saved in this browser only (localStorage); nothing is sent anywhere, no account needed.</footer>
+<footer>Xgo Shopping Hub v1.3 — a directory / comparison demo only. Xgo is not affiliated with, endorsed by, or connected to any app or local business listed. No prices, stock, shopping or checkout are shown or handled in this app. Visit each app's or business's official site for current prices, availability and terms. Check hours and availability with each local business before you go — details can change. Privacy: favourites and compare choices are saved in this browser only (localStorage); nothing is sent anywhere, no account needed.</footer>
 
 <script>
 (function(){
@@ -177,9 +177,11 @@
   var STAR_OUTLINE = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 2.5l2.9 6.1 6.6.8-4.9 4.5 1.3 6.6L12 17.4l-5.9 3.1 1.3-6.6L2.5 9.4l6.6-.8z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>';
   /* Demo log: timestamped simulated entries only, capped at 30, Clear button. No live data. */
   var LOG_CAP = 30;
+  var demoLogList = document.getElementById('demoLog');
+  var demoLogEmpty = document.getElementById('demoLogEmpty');
   function logDemo(msg){
-    var list = document.getElementById('demoLog'); if(!list) return;
-    var empty = document.getElementById('demoLogEmpty');
+    var list = demoLogList; if(!list) return;
+    var empty = demoLogEmpty;
     var li = document.createElement('li');
     var t = document.createElement('time');
     try { t.textContent = new Date().toLocaleTimeString('en-AU', {hour12:false, timeZone:'Australia/Brisbane'}); }
@@ -190,8 +192,8 @@
     if (empty) empty.hidden = list.children.length > 0;
   }
   function clearDemoLog(){
-    var list = document.getElementById('demoLog'); if(list) list.innerHTML = '';
-    var empty = document.getElementById('demoLogEmpty'); if(empty) empty.hidden = false;
+    var list = demoLogList; if(list) list.innerHTML = '';
+    var empty = demoLogEmpty; if(empty) empty.hidden = false;
   }
   var _clearLogBtn = document.getElementById('clearLogBtn');
   if (_clearLogBtn) _clearLogBtn.addEventListener('click', function(){ clearDemoLog(); logDemo('Demo log cleared (simulated entry).'); });
@@ -273,6 +275,18 @@
   try { compare = JSON.parse(localStorage.getItem(COMPARE_KEY) || '[]'); } catch(e){ compare = []; }
   var state = { q:'', cat:'All categories', sort:'rank', favsOnly:false, view:'national' };
   var $ = function(id){ return document.getElementById(id); };
+  /* Perf v1.3: cache every element lookup once (the old $() re-queried the
+     DOM on every render, search keystroke and favourite toggle). */
+  var els = {};
+  ['q','sort','showFavsBtn','compareBtn','cats','count','emptyMsg','rows','top10','top10Card',
+   'nationalCard','localCard','localRows','localCount','localEmptyMsg','detail','detailName',
+   'detailMeta','detailGood','detailLink','detailFavBtn','detailCloseBtn','compareCard',
+   'compareGrid','viewNationalBtn','viewLocalBtn','demoLog','demoLogEmpty','clearLogBtn'].forEach(function(id){ els[id]=document.getElementById(id); });
+  var $c = function(id){ return els[id] || document.getElementById(id); };
+  /* Precompute lowercase search text once per app (was 3× toLowerCase per
+     app per keystroke/filter). */
+  APPS.forEach(function(a){ a._search=(a.name+' '+a.cat+' '+a.good).toLowerCase(); });
+  LOCAL.forEach(function(l){ l._search=(l.name+' '+l.type+' '+l.where+' '+l.hours+' '+l.detail).toLowerCase(); });
 
   function saveFavs(){ try{ localStorage.setItem(KEY, JSON.stringify(favs)); }catch(e){} }
   function saveCompare(){ try{ localStorage.setItem(COMPARE_KEY, JSON.stringify(compare)); }catch(e){} }
@@ -281,65 +295,92 @@
     if (favs[name]) { delete favs[name]; logDemo('Removed ' + name + ' from favourites (simulated).'); } else { favs[name] = true; logDemo('Added ' + name + ' to favourites (simulated).'); }
     saveFavs(); render();
     var current = APPS.find(function(a){ return a.name === name; });
-    if (current && !$('detail').hidden && $('detailName').textContent.indexOf(name) === 0) { showDetail(current); }
+    if (current && !$c('detail').hidden && $c('detailName').textContent.indexOf(name) === 0) { showDetail(current); }
   }
   function filtered(){
+    var q = state.q.toLowerCase();
     var list = APPS.filter(function(a){
       if (state.cat !== 'All categories' && a.cat !== state.cat) return false;
       if (state.favsOnly && !isFav(a.name)) return false;
-      if (state.q && a.name.toLowerCase().indexOf(state.q.toLowerCase()) === -1
-          && a.cat.toLowerCase().indexOf(state.q.toLowerCase()) === -1
-          && a.good.toLowerCase().indexOf(state.q.toLowerCase()) === -1) return false;
+      if (q && a._search.indexOf(q) === -1) return false;
       return true;
     });
     if (state.sort === 'name') { list = list.slice().sort(function(a,b){ return a.name.localeCompare(b.name); }); }
     else { list = list.slice().sort(function(a,b){ return a.rank - b.rank; }); }
     return list;
   }
+  var top10Built = false;
   function renderTop10(){
-    var wrap = $('top10'); wrap.innerHTML = '';
+    /* Static highlight: build once at init, never rebuilt by render(). */
+    if (top10Built) return;
+    top10Built = true;
+    var wrap = $c('top10');
+    var html = '';
     APPS.filter(function(a){ return a.rank <= 10; }).forEach(function(a){
-      var div = document.createElement('div'); div.className = 'top10-item';
-      div.innerHTML = '<span class="rank">#' + a.rank + '</span><b></b><span class="cat"></span>';
-      div.querySelector('b').textContent = a.name;
-      div.querySelector('.cat').textContent = a.cat;
-      div.addEventListener('click', function(){ showDetail(a); });
-      wrap.appendChild(div);
+      html += '<div class="top10-item" data-name="' + a.name.replace(/"/g, '&quot;') + '"><span class="rank">#' + a.rank + '</span><b>' + a.name.replace(/&/g,'&amp;').replace(/</g,'&lt;') + '</b><span class="cat">' + a.cat + '</span></div>';
     });
+    wrap.innerHTML = html;
   }
+  /* One delegated click for the Top 10 replaces 10 per-tile listeners. */
+  $c('top10').addEventListener('click', function(e){
+    var tile = e.target.closest ? e.target.closest('.top10-item') : null;
+    if (!tile) return;
+    var a = APPS.find(function(x){ return x.name === tile.getAttribute('data-name'); });
+    if (a) showDetail(a);
+  });
+  var catsBuilt = false;
   function renderCats(){
-    var wrap = $('cats'); wrap.innerHTML = '';
-    CATS.forEach(function(c){
-      var b = document.createElement('button'); b.type = 'button'; b.className = 'chip' + (state.cat === c ? ' active' : '');
-      b.textContent = c;
-      b.addEventListener('click', function(){ state.cat = c; render(); });
-      wrap.appendChild(b);
-    });
+    /* Static chips: build once; later renders only flip the active class. */
+    var wrap = $c('cats');
+    if (!catsBuilt) {
+      catsBuilt = true;
+      var html = '';
+      CATS.forEach(function(c){
+        html += '<button type="button" class="chip' + (state.cat === c ? ' active' : '') + '" data-cat="' + c.replace(/"/g, '&quot;') + '">' + c.replace(/&/g,'&amp;').replace(/</g,'&lt;') + '</button>';
+      });
+      wrap.innerHTML = html;
+    } else {
+      var chips = wrap.querySelectorAll('.chip');
+      chips.forEach(function(ch){ ch.classList.toggle('active', ch.getAttribute('data-cat') === state.cat); });
+    }
   }
+  /* One delegated click for the chips replaces 13 per-chip listeners. */
+  $c('cats').addEventListener('click', function(e){
+    var chip = e.target.closest ? e.target.closest('.chip') : null;
+    if (!chip) return;
+    state.cat = chip.getAttribute('data-cat'); render();
+  });
+  function escHtml(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
   function renderRows(){
     var list = filtered();
-    var body = $('rows'); body.innerHTML = '';
-    $('count').textContent = 'Showing ' + list.length + ' of 50 apps' + (state.favsOnly ? ' (favourites only)' : '') + (state.cat !== 'All categories' ? ' · ' + state.cat : '');
-    $('emptyMsg').hidden = list.length > 0;
+    var body = $c('rows');
+    $c('count').textContent = 'Showing ' + list.length + ' of 50 apps' + (state.favsOnly ? ' (favourites only)' : '') + (state.cat !== 'All categories' ? ' · ' + state.cat : '');
+    $c('emptyMsg').hidden = list.length > 0;
+    /* One innerHTML build for all rows (was 50× createElement + 150
+       listeners per render); clicks are handled by a single delegated
+       listener on the tbody below. */
+    var html = '';
     list.forEach(function(a){
-      var tr = document.createElement('tr');
       var fav = isFav(a.name);
-      tr.innerHTML = '<td>#' + a.rank + '</td><td><b></b></td><td><span class="pill"></span></td><td></td><td></td><td></td>';
-      tr.querySelector('b').textContent = a.name;
-      tr.querySelector('.pill').textContent = a.cat;
-      tr.cells[3].textContent = a.good;
-      var cb = document.createElement('input'); cb.type = 'checkbox'; cb.setAttribute('aria-label', 'Compare ' + a.name);
-      cb.checked = compare.indexOf(a.name) !== -1;
-      cb.addEventListener('click', function(e){ e.stopPropagation(); toggleCompare(a.name, cb.checked); });
-      tr.cells[4].appendChild(cb);
-      var star = document.createElement('button'); star.type = 'button'; star.className = 'star' + (fav ? ' fav' : '');
-      star.innerHTML = fav ? STAR_FILLED : STAR_OUTLINE; star.setAttribute('aria-label', 'Favourite ' + a.name);
-      star.addEventListener('click', function(e){ e.stopPropagation(); toggleFav(a.name); });
-      tr.cells[5].appendChild(star);
-      tr.addEventListener('click', function(){ showDetail(a); });
-      body.appendChild(tr);
+      html += '<tr data-name="' + escHtml(a.name) + '"><td>#' + a.rank + '</td><td><b>' + escHtml(a.name) + '</b></td>'
+        + '<td><span class="pill">' + escHtml(a.cat) + '</span></td><td>' + escHtml(a.good) + '</td>'
+        + '<td><input type="checkbox" data-compare="' + escHtml(a.name) + '" aria-label="Compare ' + escHtml(a.name) + '"' + (compare.indexOf(a.name) !== -1 ? ' checked' : '') + '></td>'
+        + '<td><button type="button" class="star' + (fav ? ' fav' : '') + '" data-star="' + escHtml(a.name) + '" aria-label="Favourite ' + escHtml(a.name) + '">' + (fav ? STAR_FILLED : STAR_OUTLINE) + '</button></td></tr>';
     });
+    body.innerHTML = html;
   }
+  /* Delegated row clicks: star / compare / row-detail from one listener. */
+  $c('rows').addEventListener('click', function(e){
+    var star = e.target.closest ? e.target.closest('[data-star]') : null;
+    if (star) { toggleFav(star.getAttribute('data-star')); return; }
+    var cb = e.target.closest ? e.target.closest('[data-compare]') : null;
+    if (cb) { toggleCompare(cb.getAttribute('data-compare'), cb.checked); return; }
+    var tr = e.target.closest ? e.target.closest('tr[data-name]') : null;
+    if (tr) {
+      var a = APPS.find(function(x){ return x.name === tr.getAttribute('data-name'); });
+      if (a) showDetail(a);
+    }
+  });
   function toggleCompare(name, on){
     if (on) {
       if (compare.indexOf(name) === -1) {
@@ -352,7 +393,7 @@
     saveCompare(); render();
   }
   function renderCompare(){
-    var card = $('compareCard'), grid = $('compareGrid');
+    var card = $c('compareCard'), grid = $c('compareGrid');
     if (!compare.length) { card.hidden = true; return; }
     card.hidden = false; grid.innerHTML = '';
     compare.forEach(function(name){
@@ -370,88 +411,95 @@
   function filteredLocal(){
     var q = state.q.toLowerCase();
     if (!q) return LOCAL.slice();
-    return LOCAL.filter(function(l){
-      return (l.name + ' ' + l.type + ' ' + l.where + ' ' + l.hours + ' ' + l.detail).toLowerCase().indexOf(q) !== -1;
-    });
+    return LOCAL.filter(function(l){ return l._search.indexOf(q) !== -1; });
   }
   function renderLocal(){
     var list = filteredLocal();
-    var body = $('localRows'); body.innerHTML = '';
-    $('localCount').textContent = 'Showing ' + list.length + ' of ' + LOCAL.length + ' local businesses and markets';
-    $('localEmptyMsg').hidden = list.length > 0;
+    var body = $c('localRows');
+    $c('localCount').textContent = 'Showing ' + list.length + ' of ' + LOCAL.length + ' local businesses and markets';
+    $c('localEmptyMsg').hidden = list.length > 0;
+    var html = '';
     list.forEach(function(l){
-      var tr = document.createElement('tr');
-      tr.innerHTML = '<td><b></b></td><td></td><td></td><td></td><td></td>';
-      tr.querySelector('b').textContent = l.name;
-      tr.cells[1].textContent = l.type;
-      tr.cells[2].textContent = l.where;
-      tr.cells[3].textContent = l.hours || '—';
-      tr.cells[4].textContent = l.detail;
-      tr.addEventListener('click', function(){ showLocalDetail(l); });
-      body.appendChild(tr);
+      html += '<tr data-name="' + escHtml(l.name) + '"><td><b>' + escHtml(l.name) + '</b></td><td>' + escHtml(l.type) + '</td><td>' + escHtml(l.where) + '</td><td>' + escHtml(l.hours || '—') + '</td><td>' + escHtml(l.detail) + '</td></tr>';
     });
+    body.innerHTML = html;
   }
+  /* Delegated local-row clicks replace one listener per row. */
+  $c('localRows').addEventListener('click', function(e){
+    var tr = e.target.closest ? e.target.closest('tr[data-name]') : null;
+    if (!tr) return;
+    var l = LOCAL.find(function(x){ return x.name === tr.getAttribute('data-name'); });
+    if (l) showLocalDetail(l);
+  });
   function showLocalDetail(l){
     logDemo('Opened local detail for ' + l.name + ' (simulated).');
-    $('detail').hidden = false;
-    $('detailName').textContent = l.name;
-    $('detailMeta').textContent = l.type + ' · ' + l.where + (l.hours ? ' · ' + l.hours : '');
-    $('detailGood').textContent = l.detail + ' Check hours and availability with each business before you go — details can change.';
-    var link = $('detailLink');
+    $c('detail').hidden = false;
+    $c('detailName').textContent = l.name;
+    $c('detailMeta').textContent = l.type + ' · ' + l.where + (l.hours ? ' · ' + l.hours : '');
+    $c('detailGood').textContent = l.detail + ' Check hours and availability with each business before you go — details can change.';
+    var link = $c('detailLink');
     if (l.site) { link.hidden = false; link.href = l.site; link.textContent = 'Visit ' + l.name + ' official site ↗'; }
     else { link.hidden = true; link.removeAttribute('href'); }
-    $('detailFavBtn').hidden = true;
-    var el = $('detail');
+    $c('detailFavBtn').hidden = true;
+    var el = $c('detail');
     if (el.scrollIntoView) { el.scrollIntoView({behavior:'smooth', block:'start'}); }
   }
   function setView(view){
     state.view = view;
     logDemo('Switched to ' + (view === 'local' ? 'Local \u2014 Sunshine Coast Fresh' : 'Top 50 shopping apps') + ' view (simulated).');
-    $('detail').hidden = true;
-    $('viewNationalBtn').className = view === 'national' ? 'active' : 'secondary';
-    $('viewLocalBtn').className = view === 'local' ? 'active' : 'secondary';
-    $('top10Card').hidden = view !== 'national';
-    $('nationalCard').hidden = view !== 'national';
-    $('localCard').hidden = view !== 'local';
+    $c('detail').hidden = true;
+    $c('viewNationalBtn').className = view === 'national' ? 'active' : 'secondary';
+    $c('viewLocalBtn').className = view === 'local' ? 'active' : 'secondary';
+    $c('top10Card').hidden = view !== 'national';
+    $c('nationalCard').hidden = view !== 'national';
+    $c('localCard').hidden = view !== 'local';
     // Category chips, sort, favourites and compare are national-only controls.
-    $('cats').style.display = view === 'national' ? '' : 'none';
-    $('sort').style.display = view === 'national' ? '' : 'none';
-    $('showFavsBtn').style.display = view === 'national' ? '' : 'none';
-    $('compareBtn').style.display = view === 'national' ? '' : 'none';
-    $('q').placeholder = view === 'local'
+    $c('cats').style.display = view === 'national' ? '' : 'none';
+    $c('sort').style.display = view === 'national' ? '' : 'none';
+    $c('showFavsBtn').style.display = view === 'national' ? '' : 'none';
+    $c('compareBtn').style.display = view === 'national' ? '' : 'none';
+    $c('q').placeholder = view === 'local'
       ? 'Search local fresh produce, e.g. Coolum, Noosa, eggs, market…'
       : 'Search by name, e.g. Amazon, Zara, Sephora…';
     if (view === 'local') { renderLocal(); } else { renderRows(); }
   }
   function showDetail(a){
     logDemo('Opened detail for #' + a.rank + ' ' + a.name + ' (simulated).');
-    $('detail').hidden = false;
-    $('detailFavBtn').hidden = false;
-    $('detailLink').hidden = false;
-    $('detailName').textContent = '#' + a.rank + ' — ' + a.name;
-    $('detailMeta').textContent = 'Category: ' + a.cat + ' · Rank #' + a.rank + ' of 50';
-    $('detailGood').textContent = 'Good for: ' + a.good;
-    var link = $('detailLink'); link.href = a.site; link.textContent = 'Visit ' + a.name + ' official site ↗';
-    var favBtn = $('detailFavBtn');
+    $c('detail').hidden = false;
+    $c('detailFavBtn').hidden = false;
+    $c('detailLink').hidden = false;
+    $c('detailName').textContent = '#' + a.rank + ' — ' + a.name;
+    $c('detailMeta').textContent = 'Category: ' + a.cat + ' · Rank #' + a.rank + ' of 50';
+    $c('detailGood').textContent = 'Good for: ' + a.good;
+    var link = $c('detailLink'); link.href = a.site; link.textContent = 'Visit ' + a.name + ' official site ↗';
+    var favBtn = $c('detailFavBtn');
     favBtn.innerHTML = isFav(a.name) ? STAR_FILLED + ' In favourites \u2014 tap to remove' : STAR_OUTLINE + ' Add to favourites';
     favBtn.onclick = function(){ toggleFav(a.name); };
-    var el = $('detail');
+    var el = $c('detail');
     if (el.scrollIntoView) { el.scrollIntoView({behavior:'smooth', block:'start'}); }
   }
-  function render(){ renderTop10(); renderCats(); if (state.view === 'local') { renderLocal(); } else { renderRows(); } renderCompare(); $('showFavsBtn').textContent = state.favsOnly ? 'Showing favourites — tap to show all' : 'Show favourites only'; }
-  $('q').addEventListener('input', function(){ state.q = $('q').value.trim(); if (state.q) { logDemo('Searched for \u201c' + state.q + '\u201d (simulated).'); } if (state.view === 'local') { renderLocal(); } else { renderRows(); } });
-  $('viewNationalBtn').addEventListener('click', function(){ setView('national'); });
-  $('viewLocalBtn').addEventListener('click', function(){ setView('local'); });
-  $('sort').addEventListener('change', function(){ state.sort = $('sort').value; render(); });
-  $('showFavsBtn').addEventListener('click', function(){ state.favsOnly = !state.favsOnly; render(); });
-  $('compareBtn').addEventListener('click', function(){
+  function render(){ renderTop10(); renderCats(); if (state.view === 'local') { renderLocal(); } else { renderRows(); } renderCompare(); $c('showFavsBtn').textContent = state.favsOnly ? 'Showing favourites — tap to show all' : 'Show favourites only'; }
+  var searchTimer = null;
+  $c('q').addEventListener('input', function(){
+    if (searchTimer) clearTimeout(searchTimer);
+    searchTimer = setTimeout(function(){
+      state.q = $c('q').value.trim();
+      if (state.q) { logDemo('Searched for \u201c' + state.q + '\u201d (simulated).'); }
+      if (state.view === 'local') { renderLocal(); } else { renderRows(); }
+    }, 150);
+  });
+  $c('viewNationalBtn').addEventListener('click', function(){ setView('national'); });
+  $c('viewLocalBtn').addEventListener('click', function(){ setView('local'); });
+  $c('sort').addEventListener('change', function(){ state.sort = $c('sort').value; render(); });
+  $c('showFavsBtn').addEventListener('click', function(){ state.favsOnly = !state.favsOnly; render(); });
+  $c('compareBtn').addEventListener('click', function(){
     if (!compare.length) { alert('Tick up to 3 apps in the list first, then press Compare.'); return; }
     logDemo('Compared ' + compare.length + ' app(s) side by side (simulated).');
     renderCompare();
-    var el = $('compareCard');
+    var el = $c('compareCard');
     if (el.scrollIntoView) { el.scrollIntoView({behavior:'smooth', block:'start'}); }
   });
-  $('detailCloseBtn').addEventListener('click', function(){ $('detail').hidden = true; });
+  $c('detailCloseBtn').addEventListener('click', function(){ $c('detail').hidden = true; });
   render();
   logDemo('Demo log started \u2014 simulated entries only.');
   window.__apps = APPS;
