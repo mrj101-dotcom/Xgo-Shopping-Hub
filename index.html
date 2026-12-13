@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Xgo Shopping Hub — Top 50 Shopping Apps Directory + Local Sunshine Coast Fresh</title>
+<style>
+  *{box-sizing:border-box}
+  body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;margin:0;background:#f2f5f7;color:#1c2b33}
+  header{background:#0f2a4a;color:#fff;padding:22px 16px}
+  header h1{margin:0;font-size:26px}
+  header p{margin:6px 0 0;opacity:.92;max-width:760px}
+  .badge{display:inline-block;background:#ffb703;color:#1c2b33;border-radius:999px;padding:4px 10px;font-size:12px;font-weight:700;margin-top:10px}
+  main{max-width:960px;margin:0 auto;padding:16px}
+  .card{background:#fff;border:1px solid #dfe6ea;border-radius:12px;padding:16px;margin-bottom:14px}
+  .controls{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .controls input[type=search]{flex:1;min-width:200px;padding:10px;border:1px solid #b9c6cd;border-radius:8px;font-size:15px}
+  .controls select{padding:10px;border:1px solid #b9c6cd;border-radius:8px;font-size:15px;background:#fff}
+  button{padding:10px 14px;border:0;border-radius:8px;background:#0f2a4a;color:#fff;font-size:15px;cursor:pointer}
+  button.secondary{background:#eef2f4;color:#1c2b33;border:1px solid #c8d3d8}
+  button.active{background:#0b6e4f}
+  .chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+  .chip{padding:7px 11px;border:1px solid #c8d3d8;border-radius:999px;background:#fff;font-size:13px;cursor:pointer}
+  .chip.active{background:#0f2a4a;color:#fff;border-color:#0f2a4a}
+  .top10{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+  .top10-item{background:#eaf2fb;border:1px solid #c9d9ec;border-radius:10px;padding:12px;cursor:pointer}
+  .top10-item b{font-size:18px;display:block}
+  .top10-item .rank{color:#0f2a4a;font-weight:700;font-size:13px}
+  .top10-item .cat{color:#5a6b73;font-size:13px}
+  table{width:100%;border-collapse:collapse}
+  th,td{border-bottom:1px solid #e6ebee;padding:9px 8px;text-align:left;font-size:14px;vertical-align:top}
+  th{color:#5a6b73}
+  tbody tr{cursor:pointer}
+  tbody tr:hover td{background:#f6f9fb}
+  .star{background:none;border:0;color:#b9c6cd;font-size:20px;padding:2px 6px;cursor:pointer}
+  .star.fav{color:#e8a100}
+  .pill{display:inline-block;border-radius:999px;padding:3px 9px;font-size:12px;font-weight:700;background:#eef2f4;color:#1c2b33}
+  .detail{background:#eef6f0;border:1px solid #bcd8c3;border-radius:12px;padding:16px;margin-bottom:14px}
+  .detail h2{margin:0 0 6px}
+  .detail p{margin:6px 0}
+  .detail a{color:#0b6e4f;font-weight:700}
+  .compare-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}
+  .compare-box{border:1px solid #dfe6ea;border-radius:10px;padding:12px;background:#fff}
+  .note{color:#5a6b73;font-size:13px}
+  .empty{color:#5a6b73}
+  footer{max-width:960px;margin:0 auto;padding:0 16px 24px;color:#5a6b73;font-size:13px}
+  label{font-size:13px;color:#5a6b73}
+</style>
+</head>
+<body>
+<header>
+  <h1>Xgo Shopping Hub</h1>
+  <p>All the top shopping apps in one place — search, compare and save your favourites. Plus local Sunshine Coast fresh produce, farm shops and farmers markets. A directory only: tap an entry to learn more, then visit its official site.</p>
+  <span class="badge">DIRECTORY DEMO ONLY — Xgo is not affiliated with any listed app</span>
+</header>
+<main>
+  <div class="card">
+    <h2 style="margin-top:0">Browse</h2>
+    <div class="controls">
+      <button id="viewNationalBtn" type="button" class="active">Top 50 shopping apps</button>
+      <button id="viewLocalBtn" type="button" class="secondary">Local — Sunshine Coast Fresh</button>
+    </div>
+    <p class="note">Switch between the national Top 50 apps and local Sunshine Coast fresh produce, farm shops and farmers markets. The search box below searches whichever view you are in.</p>
+  </div>
+
+  <div class="card" id="localCard" hidden>
+    <h2 style="margin-top:0">Local — Sunshine Coast Fresh</h2>
+    <p class="note">Fresh produce, farm shops and farmers markets on the Sunshine Coast. Tap a row for details and its official site, where one is listed.</p>
+    <p class="note" id="localCount"></p>
+    <table>
+      <thead><tr><th>Business / market</th><th>Type</th><th>Where</th><th>Hours / when</th><th>Details</th></tr></thead>
+      <tbody id="localRows"></tbody>
+    </table>
+    <p class="empty" id="localEmptyMsg" hidden>No local businesses match that search — try clearing the search.</p>
+    <p class="note"><b>Check hours and availability with each business before you go — details can change.</b></p>
+  </div>
+
+  <div class="card" id="top10Card">
+    <h2 style="margin-top:0">Top 10 highlight</h2>
+    <div class="top10" id="top10"></div>
+    <p class="note">Top 10 by the ranking in the Business of Apps Top 50 chart Joel shared (based on app installs in Tier-1 West countries). Rankings change over time — this is a snapshot, not a live chart.</p>
+  </div>
+
+  <div class="card" id="searchCard">
+    <h2 style="margin-top:0">Find a shopping app</h2>
+    <div class="controls">
+      <input type="search" id="q" placeholder="Search by name, e.g. Amazon, Zara, Sephora…" aria-label="Search shopping apps">
+      <select id="sort" aria-label="Sort apps">
+        <option value="rank">Sort: by rank</option>
+        <option value="name">Sort: by name A–Z</option>
+      </select>
+      <button id="showFavsBtn" type="button">Show favourites only</button>
+      <button id="compareBtn" type="button" class="secondary">Compare selected</button>
+    </div>
+    <div class="chips" id="cats" role="group" aria-label="Filter by category"></div>
+    <p class="note" id="count"></p>
+  </div>
+
+  <div class="detail" id="detail" hidden>
+    <h2 id="detailName"></h2>
+    <p id="detailMeta"></p>
+    <p id="detailGood"></p>
+    <p><a id="detailLink" href="#" target="_blank" rel="noopener">Visit official site ↗</a> <span class="note">(opens the app's own website — no shopping or checkout inside Xgo)</span></p>
+    <button id="detailFavBtn" type="button">☆ Add to favourites</button>
+    <button id="detailCloseBtn" type="button" class="secondary">Close</button>
+  </div>
+
+  <div class="card" id="compareCard" hidden>
+    <h2 style="margin-top:0">Compare</h2>
+    <p class="note">Tick up to 3 apps in the list below, then press “Compare selected”. Comparison is side-by-side facts only — no prices or stock, which change constantly and are not shown here.</p>
+    <div class="compare-grid" id="compareGrid"></div>
+  </div>
+
+  <div class="card" id="nationalCard">
+    <h2 style="margin-top:0">All 50 shopping apps</h2>
+    <table>
+      <thead><tr><th>Rank</th><th>App</th><th>Category</th><th>Good for</th><th>Compare</th><th>Favourite</th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+    <p class="empty" id="emptyMsg" hidden>No apps match that search or filter — try clearing the search or choosing “All categories”.</p>
+    <p class="note">Names only — no brand logos are copied or shown. Categories are Xgo's plain-English groupings to help you browse, not the companies' own claims.</p>
+  </div>
+</main>
+<footer>Xgo Shopping Hub v1.1 — a directory / comparison demo only. Xgo is not affiliated with, endorsed by, or connected to any app or local business listed. No prices, stock, shopping or checkout are shown or handled in this app. Visit each app's or business's official site for current prices, availability and terms. Check hours and availability with each local business before you go — details can change.</footer>
+
+<script>
+(function(){
+  // Rank order as in the Business of Apps Top 50 chart Joel shared.
+  // Text names only. Official-site domains are the companies' own public sites.
+  var APPS = [
+    {rank:1,  name:"Temu",              cat:"Marketplace",      site:"https://www.temu.com",              good:"Very low prices on a huge range of everyday goods, direct from sellers."},
+    {rank:2,  name:"Shein",             cat:"Fashion",          site:"https://www.shein.com",             good:"Cheap, fast-changing fashion and accessories."},
+    {rank:3,  name:"Amazon",            cat:"Marketplace",      site:"https://www.amazon.com",            good:"The biggest general marketplace — almost anything, with fast delivery in many places."},
+    {rank:4,  name:"Shop",              cat:"Marketplace",      site:"https://shop.app",                  good:"Track orders and shop across many Shopify stores in one place."},
+    {rank:5,  name:"AliExpress",        cat:"Marketplace",      site:"https://www.aliexpress.com",        good:"Low-cost goods direct from sellers, especially electronics and accessories."},
+    {rank:6,  name:"Vinted",            cat:"Second-hand",      site:"https://www.vinted.com",            good:"Buy and sell second-hand clothes and more."},
+    {rank:7,  name:"Klarna",            cat:"Payments",         site:"https://www.klarna.com",            good:"Pay in instalments and shop with flexible payment options at partner stores."},
+    {rank:8,  name:"Alibaba",           cat:"Marketplace",      site:"https://www.alibaba.com",           good:"Wholesale and bulk buying, mainly for businesses."},
+    {rank:9,  name:"Walmart",           cat:"Grocery & General", site:"https://www.walmart.com",         good:"Groceries and general goods at everyday low prices, with pickup and delivery."},
+    {rank:10, name:"Whatnot",           cat:"Marketplace",      site:"https://www.whatnot.com",           good:"Live shopping auctions, especially collectables and trading cards."},
+    {rank:11, name:"eBay",              cat:"Marketplace",      site:"https://www.ebay.com",              good:"Auctions and second-hand / new goods from sellers worldwide."},
+    {rank:12, name:"Etsy",              cat:"Handmade & Vintage", site:"https://www.etsy.com",            good:"Handmade, craft and vintage items from independent sellers."},
+    {rank:13, name:"Lidl",              cat:"Grocery",          site:"https://www.lidl.com",              good:"Discount groceries and weekly specials."},
+    {rank:14, name:"Nike",              cat:"Fashion",          site:"https://www.nike.com",              good:"Nike shoes, sportswear and member exclusives."},
+    {rank:15, name:"Capital One Shopping", cat:"Savings",       site:"https://capitaloneshopping.com",    good:"Find coupons, compare prices and earn rewards while you shop online."},
+    {rank:16, name:"IKEA",              cat:"Home",             site:"https://www.ikea.com",              good:"Affordable flat-pack furniture and home goods."},
+    {rank:17, name:"Target",            cat:"Grocery & General", site:"https://www.target.com",           good:"General goods, groceries and home, with same-day pickup and delivery."},
+    {rank:18, name:"Costco",            cat:"Grocery & General", site:"https://www.costco.com",           good:"Bulk groceries and goods at warehouse prices (membership needed)."},
+    {rank:19, name:"DHgate",            cat:"Marketplace",      site:"https://www.dhgate.com",            good:"Wholesale-priced goods direct from sellers, in small or bulk orders."},
+    {rank:20, name:"Zara",              cat:"Fashion",          site:"https://www.zara.com",              good:"On-trend fashion, updated often, for men, women and kids."},
+    {rank:21, name:"Depop",             cat:"Second-hand",      site:"https://www.depop.com",             good:"Second-hand and vintage fashion from individual sellers."},
+    {rank:22, name:"H&M",               cat:"Fashion",          site:"https://www.hm.com",                good:"Affordable everyday fashion for the whole family."},
+    {rank:23, name:"Zalando",           cat:"Fashion",          site:"https://www.zalando.com",           good:"A large fashion store with many brands, shoes and free returns in many markets."},
+    {rank:24, name:"Afterpay",          cat:"Payments",         site:"https://www.afterpay.com",          good:"Buy now, pay later in four instalments at partner stores."},
+    {rank:25, name:"Fetch",             cat:"Savings",          site:"https://fetch.com",                 good:"Scan receipts to earn points you can swap for gift cards."},
+    {rank:26, name:"Sam's Club",        cat:"Grocery & General", site:"https://www.samsclub.com",         good:"Bulk groceries and goods at warehouse-club prices (membership needed)."},
+    {rank:27, name:"Adidas",            cat:"Fashion",          site:"https://www.adidas.com",            good:"Adidas shoes, sportswear and member drops."},
+    {rank:28, name:"Wayfair",           cat:"Home",             site:"https://www.wayfair.com",           good:"Furniture and home goods with a huge catalogue."},
+    {rank:29, name:"Poshmark",          cat:"Second-hand",      site:"https://www.poshmark.com",          good:"Buy and sell second-hand fashion and home items."},
+    {rank:30, name:"OfferUp",           cat:"Second-hand",      site:"https://offerup.com",               good:"Buy and sell locally — second-hand goods near you."},
+    {rank:31, name:"Hacoo",             cat:"Marketplace",      site:"https://www.hacoo.com",             good:"Low-price marketplace for fashion, beauty and home goods."},
+    {rank:32, name:"Home Depot",        cat:"Home",             site:"https://www.homedepot.com",         good:"Tools, hardware, garden and home improvement."},
+    {rank:33, name:"Affirm",            cat:"Payments",         site:"https://www.affirm.com",            good:"Pay over time at checkout, with clear terms shown before you buy."},
+    {rank:34, name:"Best Buy",          cat:"Electronics",      site:"https://www.bestbuy.com",           good:"Electronics, appliances and tech support, in store and online."},
+    {rank:35, name:"StockX",            cat:"Marketplace",      site:"https://stockx.com",                good:"Verified sneakers, streetwear and collectables, bought like a stock market."},
+    {rank:36, name:"Bath & Body Works", cat:"Beauty",           site:"https://www.bathandbodyworks.com",  good:"Fragrance, body care and candles."},
+    {rank:37, name:"Sephora",           cat:"Beauty",           site:"https://www.sephora.com",           good:"Beauty and skincare from many brands, with samples and rewards."},
+    {rank:38, name:"Lowe's",            cat:"Home",             site:"https://www.lowes.com",             good:"Home improvement, tools, garden and appliances."},
+    {rank:39, name:"Walgreens",         cat:"Grocery & General", site:"https://www.walgreens.com",        good:"Pharmacy, health and everyday essentials, with pickup."},
+    {rank:40, name:"JD",                cat:"Marketplace",      site:"https://www.jd.com",                good:"A large Chinese marketplace for electronics, groceries and more."},
+    {rank:41, name:"Dollar General",    cat:"Grocery & General", site:"https://www.dollargeneral.com",    good:"Low-price everyday essentials and groceries."},
+    {rank:42, name:"Back Market",       cat:"Electronics",      site:"https://www.backmarket.com",        good:"Refurbished phones, laptops and tech, checked and graded."},
+    {rank:43, name:"Ulta",              cat:"Beauty",           site:"https://www.ulta.com",              good:"Beauty, skincare and salon products from drugstore to prestige brands."},
+    {rank:44, name:"Decathlon",         cat:"Sport",            site:"https://www.decathlon.com",         good:"Affordable sports gear and clothing for many sports."},
+    {rank:45, name:"Groupon",           cat:"Savings",          site:"https://www.groupon.com",           good:"Deals and discounts on local services, travel and goods."},
+    {rank:46, name:"Dick's",            cat:"Sport",            site:"https://www.dickssportinggoods.com", good:"Sporting goods, shoes and equipment for many sports."},
+    {rank:47, name:"Payback",           cat:"Savings",          site:"https://www.payback.de",            good:"Earn points at partner shops and swap them for rewards (mainly Germany)."},
+    {rank:48, name:"GOAT",              cat:"Marketplace",      site:"https://www.goat.com",              good:"Verified sneakers and streetwear, new and second-hand."},
+    {rank:49, name:"Rewe",              cat:"Grocery",          site:"https://www.rewe.de",               good:"German supermarket — groceries, fresh food and delivery."},
+    {rank:50, name:"Asos",              cat:"Fashion",          site:"https://www.asos.com",              good:"A huge fashion range for young adults, with many brands and own-label."}
+  ];
+  // Local Sunshine Coast fresh produce, farm shops and farmers markets.
+  // Text names only. Only the addresses, hours, prices and sites given in the
+  // brief are shown — nothing invented. Sites are null where none was given.
+  var LOCAL = [
+    {name:"Suncoast Fresh", type:"Fresh produce wholesaler / supplier", where:"Sunshine Coast", hours:"", detail:"Sunshine Coast fresh produce wholesaler/supplier, listed on the PaddockMap local food list.", site:null},
+    {name:"Erbacher's Fruit & Vegetables", type:"Fruit & vegetable shop", where:"131-141 David Low Way, Diddillibah", hours:"Open 7:30am-5:45pm daily", detail:"Family-owned since 1965.", site:"https://erbachers.com.au/"},
+    {name:"Coolum Farm Fresh", type:"Farm fresh shop", where:"17 Heathfield Road, Coolum Beach", hours:"Mon-Fri 6:30am-6pm, Sat-Sun 6:30am-5:30pm", detail:"Weekly fruit & veg box $50.", site:"https://coolumfarmfresh.com.au/"},
+    {name:"Matilda Fruit Barn", type:"Fruit barn", where:"840 Steve Irwin Way, Glass House Mountains", hours:"Open 7 days", detail:"Delivery from Brisbane to the Sunshine Coast.", site:"https://matildafruitbarn.com.au/"},
+    {name:"Sunshine Coast Farm at Bamboo Park", type:"Farm shop", where:"Valdora, near Coolum Beach", hours:"Farm shop 9am-2pm daily", detail:"Pasture-raised eggs, pork and raw honey.", site:"https://sunshinecoast.farm/"},
+    {name:"Kandanga Farm Store", type:"Farm store", where:"Mary Valley", hours:"", detail:"Certified organic beef, veggies, fruit and dairy.", site:"https://www.visitsunshinecoast.com/kandanga-farm-store"},
+    {name:"Noosa Farmers Market", type:"Farmers market", where:"Noosa", hours:"Sundays", detail:"Farmers market — Sundays, Noosa.", site:null},
+    {name:"Eumundi Markets", type:"Market", where:"Eumundi", hours:"Wed & Sat", detail:"Markets — Wednesdays and Saturdays, Eumundi.", site:null},
+    {name:"Kawana Farmers Market", type:"Farmers market", where:"Kawana", hours:"Saturdays 7am-12pm", detail:"Farmers market — Saturdays 7am-12pm, Kawana.", site:null},
+    {name:"Yandina Country Market", type:"Country market", where:"Yandina", hours:"Saturdays 6am-12pm", detail:"Country market — Saturdays 6am-12pm, Yandina.", site:null}
+  ];
+  var CATS = ["All categories","Marketplace","Fashion","Grocery","Grocery & General","Electronics","Beauty","Home","Second-hand","Payments","Savings","Sport","Handmade & Vintage"];
+  var KEY = 'xgo_shopping_hub_favs_v1';
+  var COMPARE_KEY = 'xgo_shopping_hub_compare_v1';
+  var favs = {}, compare = [];
+  try { favs = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch(e){ favs = {}; }
+  try { compare = JSON.parse(localStorage.getItem(COMPARE_KEY) || '[]'); } catch(e){ compare = []; }
+  var state = { q:'', cat:'All categories', sort:'rank', favsOnly:false, view:'national' };
+  var $ = function(id){ return document.getElementById(id); };
+
+  function saveFavs(){ try{ localStorage.setItem(KEY, JSON.stringify(favs)); }catch(e){} }
+  function saveCompare(){ try{ localStorage.setItem(COMPARE_KEY, JSON.stringify(compare)); }catch(e){} }
+  function isFav(name){ return !!favs[name]; }
+  function toggleFav(name){
+    if (favs[name]) { delete favs[name]; } else { favs[name] = true; }
+    saveFavs(); render();
+    var current = APPS.find(function(a){ return a.name === name; });
+    if (current && !$('detail').hidden && $('detailName').textContent.indexOf(name) === 0) { showDetail(current); }
+  }
+  function filtered(){
+    var list = APPS.filter(function(a){
+      if (state.cat !== 'All categories' && a.cat !== state.cat) return false;
+      if (state.favsOnly && !isFav(a.name)) return false;
+      if (state.q && a.name.toLowerCase().indexOf(state.q.toLowerCase()) === -1
+          && a.cat.toLowerCase().indexOf(state.q.toLowerCase()) === -1
+          && a.good.toLowerCase().indexOf(state.q.toLowerCase()) === -1) return false;
+      return true;
+    });
+    if (state.sort === 'name') { list = list.slice().sort(function(a,b){ return a.name.localeCompare(b.name); }); }
+    else { list = list.slice().sort(function(a,b){ return a.rank - b.rank; }); }
+    return list;
+  }
+  function renderTop10(){
+    var wrap = $('top10'); wrap.innerHTML = '';
+    APPS.filter(function(a){ return a.rank <= 10; }).forEach(function(a){
+      var div = document.createElement('div'); div.className = 'top10-item';
+      div.innerHTML = '<span class="rank">#' + a.rank + '</span><b></b><span class="cat"></span>';
+      div.querySelector('b').textContent = a.name;
+      div.querySelector('.cat').textContent = a.cat;
+      div.addEventListener('click', function(){ showDetail(a); });
+      wrap.appendChild(div);
+    });
+  }
+  function renderCats(){
+    var wrap = $('cats'); wrap.innerHTML = '';
+    CATS.forEach(function(c){
+      var b = document.createElement('button'); b.type = 'button'; b.className = 'chip' + (state.cat === c ? ' active' : '');
+      b.textContent = c;
+      b.addEventListener('click', function(){ state.cat = c; render(); });
+      wrap.appendChild(b);
+    });
+  }
+  function renderRows(){
+    var list = filtered();
+    var body = $('rows'); body.innerHTML = '';
+    $('count').textContent = 'Showing ' + list.length + ' of 50 apps' + (state.favsOnly ? ' (favourites only)' : '') + (state.cat !== 'All categories' ? ' · ' + state.cat : '');
+    $('emptyMsg').hidden = list.length > 0;
+    list.forEach(function(a){
+      var tr = document.createElement('tr');
+      var fav = isFav(a.name);
+      tr.innerHTML = '<td>#' + a.rank + '</td><td><b></b></td><td><span class="pill"></span></td><td></td><td></td><td></td>';
+      tr.querySelector('b').textContent = a.name;
+      tr.querySelector('.pill').textContent = a.cat;
+      tr.cells[3].textContent = a.good;
+      var cb = document.createElement('input'); cb.type = 'checkbox'; cb.setAttribute('aria-label', 'Compare ' + a.name);
+      cb.checked = compare.indexOf(a.name) !== -1;
+      cb.addEventListener('click', function(e){ e.stopPropagation(); toggleCompare(a.name, cb.checked); });
+      tr.cells[4].appendChild(cb);
+      var star = document.createElement('button'); star.type = 'button'; star.className = 'star' + (fav ? ' fav' : '');
+      star.textContent = fav ? '★' : '☆'; star.setAttribute('aria-label', 'Favourite ' + a.name);
+      star.addEventListener('click', function(e){ e.stopPropagation(); toggleFav(a.name); });
+      tr.cells[5].appendChild(star);
+      tr.addEventListener('click', function(){ showDetail(a); });
+      body.appendChild(tr);
+    });
+  }
+  function toggleCompare(name, on){
+    if (on) {
+      if (compare.indexOf(name) === -1) {
+        if (compare.length >= 3) { alert('Compare up to 3 apps at a time — untick one first.'); render(); return; }
+        compare.push(name);
+      }
+    } else {
+      compare = compare.filter(function(n){ return n !== name; });
+    }
+    saveCompare(); render();
+  }
+  function renderCompare(){
+    var card = $('compareCard'), grid = $('compareGrid');
+    if (!compare.length) { card.hidden = true; return; }
+    card.hidden = false; grid.innerHTML = '';
+    compare.forEach(function(name){
+      var a = APPS.find(function(x){ return x.name === name; });
+      if (!a) return;
+      var div = document.createElement('div'); div.className = 'compare-box';
+      div.innerHTML = '<h3 style="margin-top:0">#' + a.rank + ' <span></span></h3><p><b>Category:</b> <span class="cat"></span></p><p><b>Good for:</b> <span class="good"></span></p><p><a target="_blank" rel="noopener">Official site ↗</a></p>';
+      div.querySelector('h3 span').textContent = a.name;
+      div.querySelector('.cat').textContent = a.cat;
+      div.querySelector('.good').textContent = a.good;
+      var link = div.querySelector('a'); link.href = a.site; link.textContent = a.name + ' — official site ↗';
+      grid.appendChild(div);
+    });
+  }
+  function filteredLocal(){
+    var q = state.q.toLowerCase();
+    if (!q) return LOCAL.slice();
+    return LOCAL.filter(function(l){
+      return (l.name + ' ' + l.type + ' ' + l.where + ' ' + l.hours + ' ' + l.detail).toLowerCase().indexOf(q) !== -1;
+    });
+  }
+  function renderLocal(){
+    var list = filteredLocal();
+    var body = $('localRows'); body.innerHTML = '';
+    $('localCount').textContent = 'Showing ' + list.length + ' of ' + LOCAL.length + ' local businesses and markets';
+    $('localEmptyMsg').hidden = list.length > 0;
+    list.forEach(function(l){
+      var tr = document.createElement('tr');
+      tr.innerHTML = '<td><b></b></td><td></td><td></td><td></td><td></td>';
+      tr.querySelector('b').textContent = l.name;
+      tr.cells[1].textContent = l.type;
+      tr.cells[2].textContent = l.where;
+      tr.cells[3].textContent = l.hours || '—';
+      tr.cells[4].textContent = l.detail;
+      tr.addEventListener('click', function(){ showLocalDetail(l); });
+      body.appendChild(tr);
+    });
+  }
+  function showLocalDetail(l){
+    $('detail').hidden = false;
+    $('detailName').textContent = l.name;
+    $('detailMeta').textContent = l.type + ' · ' + l.where + (l.hours ? ' · ' + l.hours : '');
+    $('detailGood').textContent = l.detail + ' Check hours and availability with each business before you go — details can change.';
+    var link = $('detailLink');
+    if (l.site) { link.hidden = false; link.href = l.site; link.textContent = 'Visit ' + l.name + ' official site ↗'; }
+    else { link.hidden = true; link.removeAttribute('href'); }
+    $('detailFavBtn').hidden = true;
+    var el = $('detail');
+    if (el.scrollIntoView) { el.scrollIntoView({behavior:'smooth', block:'start'}); }
+  }
+  function setView(view){
+    state.view = view;
+    $('detail').hidden = true;
+    $('viewNationalBtn').className = view === 'national' ? 'active' : 'secondary';
+    $('viewLocalBtn').className = view === 'local' ? 'active' : 'secondary';
+    $('top10Card').hidden = view !== 'national';
+    $('nationalCard').hidden = view !== 'national';
+    $('localCard').hidden = view !== 'local';
+    // Category chips, sort, favourites and compare are national-only controls.
+    $('cats').style.display = view === 'national' ? '' : 'none';
+    $('sort').style.display = view === 'national' ? '' : 'none';
+    $('showFavsBtn').style.display = view === 'national' ? '' : 'none';
+    $('compareBtn').style.display = view === 'national' ? '' : 'none';
+    $('q').placeholder = view === 'local'
+      ? 'Search local fresh produce, e.g. Coolum, Noosa, eggs, market…'
+      : 'Search by name, e.g. Amazon, Zara, Sephora…';
+    if (view === 'local') { renderLocal(); } else { renderRows(); }
+  }
+  function showDetail(a){
+    $('detail').hidden = false;
+    $('detailFavBtn').hidden = false;
+    $('detailLink').hidden = false;
+    $('detailName').textContent = '#' + a.rank + ' — ' + a.name;
+    $('detailMeta').textContent = 'Category: ' + a.cat + ' · Rank #' + a.rank + ' of 50';
+    $('detailGood').textContent = 'Good for: ' + a.good;
+    var link = $('detailLink'); link.href = a.site; link.textContent = 'Visit ' + a.name + ' official site ↗';
+    var favBtn = $('detailFavBtn');
+    favBtn.textContent = isFav(a.name) ? '★ In favourites — tap to remove' : '☆ Add to favourites';
+    favBtn.onclick = function(){ toggleFav(a.name); };
+    var el = $('detail');
+    if (el.scrollIntoView) { el.scrollIntoView({behavior:'smooth', block:'start'}); }
+  }
+  function render(){ renderTop10(); renderCats(); if (state.view === 'local') { renderLocal(); } else { renderRows(); } renderCompare(); $('showFavsBtn').textContent = state.favsOnly ? 'Showing favourites — tap to show all' : 'Show favourites only'; }
+  $('q').addEventListener('input', function(){ state.q = $('q').value.trim(); if (state.view === 'local') { renderLocal(); } else { renderRows(); } });
+  $('viewNationalBtn').addEventListener('click', function(){ setView('national'); });
+  $('viewLocalBtn').addEventListener('click', function(){ setView('local'); });
+  $('sort').addEventListener('change', function(){ state.sort = $('sort').value; render(); });
+  $('showFavsBtn').addEventListener('click', function(){ state.favsOnly = !state.favsOnly; render(); });
+  $('compareBtn').addEventListener('click', function(){
+    if (!compare.length) { alert('Tick up to 3 apps in the list first, then press Compare.'); return; }
+    renderCompare();
+    var el = $('compareCard');
+    if (el.scrollIntoView) { el.scrollIntoView({behavior:'smooth', block:'start'}); }
+  });
+  $('detailCloseBtn').addEventListener('click', function(){ $('detail').hidden = true; });
+  render();
+  window.__apps = APPS;
+  window.__local = LOCAL;
+  window.__setView = setView;
+  window.__showLocalDetail = showLocalDetail;
+  window.__showDetail = showDetail;
+  window.__toggleFav = toggleFav;
+})();
+</script>
+</body>
+</html>
